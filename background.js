@@ -54,20 +54,35 @@ browser.messageExcerpts.onExcerptRequested.addListener(async (msgId, attemptId) 
   }
 });
 
+const DEFAULT_PREFERENCES = {
+  excerptInThirdRow: true,
+  excerptContrast: "low",
+  excerptColorLight: "#71717a",
+  excerptColorDark: "#71717a",
+  excerptFontSize: "0.9em",
+};
+
+async function applyPreferences() {
+  const preferences = await browser.storage.local.get(DEFAULT_PREFERENCES);
+  await browser.messageExcerpts.setExcerptInThirdRow(preferences.excerptInThirdRow === true);
+  await browser.messageExcerpts.setExcerptStyle({
+    contrast: preferences.excerptContrast,
+    light: preferences.excerptColorLight,
+    dark: preferences.excerptColorDark,
+    fontSize: preferences.excerptFontSize,
+  });
+  await browser.messageExcerpts.init();
+}
+
 // Serialize initialization and preference updates so a slow initial read
 // cannot overwrite a newer storage change.
-let settingsUpdate = Promise.resolve().then(async () => {
-  const preferences = await browser.storage.local.get({ excerptInThirdRow: true });
-  await browser.messageExcerpts.setExcerptInThirdRow(preferences.excerptInThirdRow === true);
-  await browser.messageExcerpts.init();
-}).catch(error => console.error("Failed to initialize messageExcerpts API:", error));
+let settingsUpdate = applyPreferences()
+  .catch(error => console.error("Failed to initialize messageExcerpts API:", error));
 
 browser.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "local" || !changes.excerptInThirdRow) return;
-  settingsUpdate = settingsUpdate.then(async () => {
-    await browser.messageExcerpts.setExcerptInThirdRow(
-      changes.excerptInThirdRow.newValue !== false,
-    );
-    await browser.messageExcerpts.init();
-  }).catch(error => console.error("Failed to update excerpt preferences:", error));
+  if (areaName !== "local") return;
+  if (!Object.keys(changes).some(key => key in DEFAULT_PREFERENCES)) return;
+  settingsUpdate = settingsUpdate
+    .then(applyPreferences)
+    .catch(error => console.error("Failed to update excerpt preferences:", error));
 });

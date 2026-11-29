@@ -7,11 +7,50 @@
     <script src="options.js" defer></script>
   </head>
   <body>
-    <label>
-      <input type="checkbox" id="excerptInThirdRow" aria-describedby="description" disabled>
-      If cards layout with three rows is active, place message excerpt in third row
-    </label>
-    <p id="description">In two-row cards and Table View, excerpts stay next to the subject. Changes are saved automatically.</p>
+    <div class="setting">
+      <label>
+        <input type="checkbox" id="excerptInThirdRow" aria-describedby="description" disabled>
+        If cards layout with three rows is active, place message excerpt in third row
+      </label>
+      <button type="button" class="reset" id="excerptInThirdRowReset" hidden>Reset to default</button>
+    </div>
+    <p id="description">In two-row cards and Table View, excerpts stay next to the subject.</p>
+
+    <fieldset id="excerptStyle">
+      <legend>Excerpt font style</legend>
+      <div class="setting">
+        <label for="excerptFontSize">Font size</label>
+        <input type="text" id="excerptFontSize" value="0.9em" placeholder="0.9em" size="8"
+               spellcheck="false" aria-describedby="fontSizeHint" disabled>
+        <button type="button" class="reset" id="excerptFontSizeReset" hidden>Reset to default</button>
+      </div>
+      <p id="fontSizeHint" class="hint">Any CSS font size, e.g. 0.9em, 12px, 90% or small.</p>
+      <div class="setting">
+        <label for="excerptContrast">Contrast</label>
+        <select id="excerptContrast" disabled>
+          <option value="low">Low (default)</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="maximal">Maximal</option>
+          <option value="custom">Custom colors</option>
+        </select>
+        <button type="button" class="reset" id="excerptContrastReset" hidden>Reset to default</button>
+      </div>
+      <div class="custom-colors">
+        <div class="setting">
+          <label for="excerptColorLight">Color for light themes</label>
+          <input type="color" id="excerptColorLight" value="#71717a" disabled>
+          <button type="button" class="reset" id="excerptColorLightReset" hidden>Reset to default</button>
+        </div>
+        <div class="setting">
+          <label for="excerptColorDark">Color for dark themes</label>
+          <input type="color" id="excerptColorDark" value="#71717a" disabled>
+          <button type="button" class="reset" id="excerptColorDarkReset" hidden>Reset to default</button>
+        </div>
+      </div>
+    </fieldset>
+
+    <p class="note">Changes are saved automatically.</p>
     <p id="status" role="status"></p>
   </body>
 </html>
