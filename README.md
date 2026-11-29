@@ -20,7 +20,7 @@ An extension for Thunderbird that displays message excerpts directly in the mess
 - Helps to quickly grasp the content of an email without opening it.
 - Works both with Cards View and Table View.
 - Optionally places excerpts in the third row of three-row cards (enabled by default, toggleable in extension preferences).
-- Configurable excerpt font size (any CSS font size) and contrast (low, medium, high, maximal), or custom font colors for light and dark themes.
+- Configurable excerpt font size and contrast (low, medium, high, maximal), or custom font colors for light and dark themes.
 
 
 ## Installing
