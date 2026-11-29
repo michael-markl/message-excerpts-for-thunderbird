@@ -19,3 +19,47 @@ label {
 p {
   margin-inline-start: 2em;
 }
+
+fieldset {
+  margin-block: 1.5em 0;
+  padding: 0.75em 1em;
+}
+
+.custom-colors {
+  margin-inline-start: 1.5em;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-block: 0.5em;
+}
+
+fieldset .setting > label {
+  min-width: 12em;
+}
+
+/* Keep the layout stable while the button is hidden. */
+.reset[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+#excerptStyle:not(:has(option[value="custom"]:checked)) .custom-colors {
+  display: none;
+}
+
+.hint {
+  margin-block: -0.25em 0.5em;
+  margin-inline-start: calc(12em + 1em);
+  opacity: 0.7;
+}
+
+input[aria-invalid="true"] {
+  outline: 2px solid red;
+}
+
+p.note {
+  margin-inline-start: 0;
+}

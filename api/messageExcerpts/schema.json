@@ -14,6 +14,35 @@
         ]
       },
       {
+        "name": "setExcerptStyle",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "style",
+            "type": "object",
+            "properties": {
+              "contrast": {
+                "type": "string",
+                "enum": ["low", "medium", "high", "maximal", "custom"]
+              },
+              "light": {
+                "type": "string",
+                "description": "Hex color (#rrggbb) for light themes, used with contrast \"custom\"."
+              },
+              "dark": {
+                "type": "string",
+                "description": "Hex color (#rrggbb) for dark themes, used with contrast \"custom\"."
+              },
+              "fontSize": {
+                "type": "string",
+                "description": "CSS font size as number and unit, e.g. \"0.9em\"."
+              }
+            }
+          }
+        ]
+      },
+      {
         "name": "init",
         "type": "function",
         "async": true,

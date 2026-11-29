@@ -118,21 +118,55 @@ function logMsg(msg) {
 
 const ROW_SELECTOR = 'tr[is="thread-card"], tr[is="thread-row"]';
 
-function installExcerptStyles(container) {
-  if (container.querySelector(".custom-excerpt-styles")) return;
-  const document = container.ownerDocument || container;
-  const style = document.createElement("style");
-  style.className = "custom-excerpt-styles";
-  style.textContent = `
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+function sanitizeColor(color) {
+  return typeof color === "string" && HEX_COLOR.test(color) ? color : "";
+}
+
+// Theme colors for the predefined contrast levels.
+const CONTRAST_COLORS = {
+  low: "var(--layout-color-3)",
+  medium: "var(--layout-color-2)",
+  high: "var(--layout-color-1)",
+  maximal: "var(--layout-color-0)",
+};
+const DEFAULT_CONTRAST = "low";
+const DEFAULT_CUSTOM_COLOR = "#71717a";
+const DEFAULT_FONT_SIZE = "0.9em";
+// Only accept values the window's CSS parser considers a valid font size.
+// This also rules out anything that could escape the declaration.
+function sanitizeFontSize(size, win) {
+  return typeof size === "string" && win.CSS.supports("font-size", size)
+    ? size
+    : "";
+}
+
+function buildExcerptCss(extensionState, win) {
+  let light, dark;
+  if (extensionState.excerptContrast === "custom") {
+    light = sanitizeColor(extensionState.excerptColorLight) || DEFAULT_CUSTOM_COLOR;
+    dark = sanitizeColor(extensionState.excerptColorDark) || DEFAULT_CUSTOM_COLOR;
+  } else {
+    light = dark =
+      CONTRAST_COLORS[extensionState.excerptContrast] ||
+      CONTRAST_COLORS[DEFAULT_CONTRAST];
+  }
+  return `
     #threadTree:not(.cards-row-compact) .thread-card-dynamic-row.custom-excerpt-third-row {
       grid-template: "subject subject subject" max-content
                      "button excerpt info" minmax(auto, 1fr) / auto minmax(0, 1fr) auto !important;
     }
     .custom-excerpt {
       margin-inline-start: 8px;
-      color: GrayText;
-      font-size: 0.9em;
+      color: ${light};
+      font-size: ${sanitizeFontSize(extensionState.excerptFontSize, win) || DEFAULT_FONT_SIZE};
       text-overflow: ellipsis;
+    }
+    @media (prefers-color-scheme: dark) {
+      .custom-excerpt {
+        color: ${dark};
+      }
     }
     .custom-excerpt-third-row > .custom-excerpt {
       grid-area: excerpt;
@@ -142,7 +176,17 @@ function installExcerptStyles(container) {
       margin-inline-start: 0;
     }
   `;
-  (container.head || container).appendChild(style);
+}
+
+function installExcerptStyles(container, extensionState) {
+  const document = container.ownerDocument || container;
+  let style = container.querySelector(".custom-excerpt-styles");
+  if (!style) {
+    style = document.createElement("style");
+    style.className = "custom-excerpt-styles";
+    (container.head || container).appendChild(style);
+  }
+  style.textContent = buildExcerptCss(extensionState, document.defaultView);
 }
 
 function placeExcerpt(rowElement, excerptSpan, extensionState) {
@@ -281,7 +325,8 @@ async function setupMessageView(
   activeStates.add(state);
 
   const container = foundData.root;
-  installExcerptStyles(container);
+  installExcerptStyles(container, extensionState);
+  state.updateStyles = () => installExcerptStyles(container, extensionState);
   state.refresh = () => {
     for (const row of container.querySelectorAll(ROW_SELECTOR)) {
       addExcerptToRow(
@@ -461,6 +506,10 @@ this.messageExcerpts = class extends ExtensionCommon.ExtensionAPIPersistent {
   extensionState = {
     stopped: false,
     excerptInThirdRow: true,
+    excerptContrast: DEFAULT_CONTRAST,
+    excerptColorLight: DEFAULT_CUSTOM_COLOR,
+    excerptColorDark: DEFAULT_CUSTOM_COLOR,
+    excerptFontSize: DEFAULT_FONT_SIZE,
     requestExcerpt: (msgId) => this.requestExcerpt(msgId),
   };
 
@@ -643,6 +692,19 @@ this.messageExcerpts = class extends ExtensionCommon.ExtensionAPIPersistent {
         setExcerptInThirdRow: (enabled) => {
           this.extensionState.excerptInThirdRow = enabled;
           for (const state of this.activeStates) state.refresh();
+        },
+        setExcerptStyle: (style) => {
+          this.extensionState.excerptContrast =
+            style.contrast in CONTRAST_COLORS || style.contrast === "custom"
+              ? style.contrast
+              : DEFAULT_CONTRAST;
+          this.extensionState.excerptColorLight =
+            sanitizeColor(style.light) || DEFAULT_CUSTOM_COLOR;
+          this.extensionState.excerptColorDark =
+            sanitizeColor(style.dark) || DEFAULT_CUSTOM_COLOR;
+          this.extensionState.excerptFontSize =
+            typeof style.fontSize === "string" ? style.fontSize : DEFAULT_FONT_SIZE;
+          for (const state of this.activeStates) state.updateStyles();
         },
         provideExcerpt: (bgRequestId, payload) => {
           const bgRequest = this.bgRequests.get(bgRequestId);
